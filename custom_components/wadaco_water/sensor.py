@@ -42,6 +42,7 @@ async def async_setup_entry(
     device = WadacoDevice(entry_config, api)
 
     await device.async_create_coordinator(hass)
+    entry_config["coordinator"] = device.coordinator
 
     async_add_entities(
         [WadacoSensor(device, description) for description in WADACO_SENSORS]

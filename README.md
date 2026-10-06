@@ -12,6 +12,7 @@ Integration này lấy dữ liệu tiêu thụ nước và hóa đơn từ cổn
 3. Lấy **lịch sử hóa đơn/chỉ số của năm hiện tại**.
 4. **Chu kỳ cập nhật tùy chỉnh** từ 1 đến 48 giờ, mặc định **12 giờ** — cao hơn nhiều so với các integration điện (thường 3 giờ) vì chỉ số nước chỉ được nhân viên ghi tay **một lần mỗi tháng, thường vào ngày 4-6**, nên không cần lấy dữ liệu thường xuyên hơn.
 5. Có thể đổi chu kỳ cập nhật sau khi cài đặt mà không cần xóa integration.
+6. Có **nút nhấn "Làm mới dữ liệu"** (`button.{ma_khach_hang}_refresh`) để cập nhật ngay khi cần, không phải chờ chu kỳ.
 
 ### Sensors được tạo
 
