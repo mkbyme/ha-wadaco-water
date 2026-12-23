@@ -10,7 +10,7 @@
  *   type: custom:wadaco-water-chart-card    # biểu đồ (cần apexcharts-card)
  *   entity: sensor.<ma_khach_hang>_meter_index
  */
-const CARD_VERSION = "1.0.6";
+const CARD_VERSION = "1.0.7";
 const CARD_TAG = "wadaco-water-card";
 const CHART_CARD_TAG = "wadaco-water-chart-card";
 
@@ -20,6 +20,7 @@ const DEPENDENCIES = [
   { tag: "apexcharts-card", name: "apexcharts-card", url: "https://github.com/RomRider/apexcharts-card" },
 ];
 const DEPENDENCY_CHECK_DELAY_MS = 5000;
+const PRICE_TABLE_URL = "https://cskh.wadaco.com.vn/tra-cuu-bang-gia-nuoc/";
 
 const esc = (value) =>
   String(value ?? "").replace(/[&<>"']/g, (c) => ({
@@ -124,6 +125,11 @@ class WadacoWaterCard extends HTMLElement {
             </div>
           </div>
           ${history.length ? this._renderBill(history) : `<p class="empty">Không tìm thấy dữ liệu lịch sử hóa đơn nước.</p>`}
+          <div class="note">
+            * Lưu ý: tiền nước được tính theo đơn giá nước sạch hiện hành của Wadaco cho từng hạng mục sử dụng,
+            cộng thuế GTGT, phí bảo vệ môi trường và phí dịch vụ thoát nước (nếu có).
+            Xem <a href="${PRICE_TABLE_URL}" target="_blank" rel="noopener noreferrer">bảng giá nước</a>.
+          </div>
           ${this._renderMissing()}
         </div>
       </ha-card>`;
@@ -146,24 +152,27 @@ class WadacoWaterCard extends HTMLElement {
       <tr><td colspan="2" class="muted">${label}</td><td colspan="2" class="num">${money(value)} đ</td></tr>`;
 
     return `
+      <div class="period-nav">
+        <button class="nav" data-step="1" ${this._index + 1 >= history.length ? "disabled" : ""} title="Kỳ trước" aria-label="Kỳ trước"><ha-icon icon="mdi:chevron-left"></ha-icon></button>
+        <div class="period">
+          <div class="label">Kỳ hóa đơn</div>
+          <div class="value">Tháng ${esc(current.period)}</div>
+        </div>
+        <button class="nav" data-step="-1" ${this._index === 0 ? "disabled" : ""} title="Kỳ sau" aria-label="Kỳ sau"><ha-icon icon="mdi:chevron-right"></ha-icon></button>
+      </div>
       <table>
-        <tr>
-          <td colspan="2">
-            <button class="icon nav" data-step="1" ${this._index + 1 >= history.length ? "disabled" : ""} title="Kỳ trước"><ha-icon icon="mdi:chevron-left"></ha-icon></button>
-            <b>Kỳ hóa đơn:</b> Tháng ${esc(current.period)}
-            <button class="icon nav" data-step="-1" ${this._index === 0 ? "disabled" : ""} title="Kỳ sau"><ha-icon icon="mdi:chevron-right"></ha-icon></button>
-          </td>
-          <td colspan="2" class="num"><b>Ngày ghi số:</b> ${esc(current.read_date)}</td>
-        </tr>
         <tr>
           <td colspan="2"><b>Từ ngày:</b> ${esc(current.from_date)}</td>
           <td colspan="2" class="num"><b>Đến ngày:</b> ${esc(current.to_date)}</td>
         </tr>
+        <tr>
+          <td colspan="2"><b>Ngày ghi số:</b> ${esc(current.read_date)}</td>
+          <td colspan="2" class="num small muted"><i>Ngày phát hành: ${esc(current.invoice_date)}</i></td>
+        </tr>
         <tr class="sep">
-          <td colspan="2"><b>Trạng thái:</b>
+          <td colspan="4"><b>Trạng thái:</b>
             <span class="${current.paid ? "paid" : "unpaid"}">${current.paid ? "Đã thanh toán" : "Chưa thanh toán"}</span>
           </td>
-          <td colspan="2" class="num small muted"><i>Ngày phát hành: ${esc(current.invoice_date)}</i></td>
         </tr>
 
         <tr class="th sep">
@@ -256,6 +265,22 @@ const STYLES = `
   .total td { padding: 10px 4px; font-size: 14px; }
   .total .num { font-size: 15px; }
   .words { text-align: right; font-size: 11px; font-style: italic; color: var(--secondary-text-color); }
+  .note { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--divider-color); font-size: 11px; font-style: italic; line-height: 1.4; color: var(--secondary-text-color); }
+  .note a { color: var(--primary-color); }
+  .period-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .period { text-align: center; }
+  .period .label { font-size: 12px; color: var(--secondary-text-color); }
+  .period .value { font-size: 16px; font-weight: bold; color: var(--primary-text-color); }
+  button.nav {
+    display: flex; align-items: center; justify-content: center; flex: none;
+    width: 40px; height: 40px; padding: 0; border-radius: 50%; cursor: pointer;
+    border: 1px solid var(--divider-color); background-color: rgba(127, 127, 127, 0.1);
+    color: var(--primary-color); --mdc-icon-size: 28px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button.nav:hover:not([disabled]) { background-color: rgba(127, 127, 127, 0.2); }
+  button.nav:active:not([disabled]) { transform: scale(0.94); }
+  button.nav[disabled] { opacity: 0.3; cursor: default; color: var(--secondary-text-color); }
   .empty { text-align: center; color: var(--secondary-text-color); }
   .warning { margin-top: 10px; padding: 8px; font-size: 12px; border-radius: 6px; color: var(--primary-text-color); background-color: rgba(255, 152, 0, 0.15); }
   .warning a { color: var(--primary-color); }
