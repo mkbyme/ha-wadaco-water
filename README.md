@@ -38,19 +38,41 @@ Entity ID có dạng `sensor.{ma_khach_hang}_{key}` (viết thường).
 
 **`bill_amount`**: `period`, `invoice_no`, `invoice_series` (số ký hiệu hóa đơn), `meter_no`, `old_index`, `new_index`, `consumption_m3`, `from_date`, `to_date`, `read_date`, `invoice_date` (ngày lập hóa đơn), `detail_items` (chi tiết đơn giá theo từng bậc: `name`, `quantity`, `unit_price`, `amount`), `amount_before_fees` (tiền nước trước phí), `vat_rate`, `vat`, `environment_fee_rate`, `environment_fee` (phí bảo vệ môi trường), `wastewater_fee` (phí thoát nước), `total_amount`, `total_amount_words` (số tiền bằng chữ), `paid`, và `history` (toàn bộ hóa đơn trong năm hiện tại, mỗi phần tử có đầy đủ các trường trên) — đủ thông tin cơ bản để render lại một hóa đơn.
 
+### Thẻ hóa đơn `custom:wadaco-water-card`
+
+Integration **tự kèm** một thẻ Lovelace hiển thị hóa đơn tiền nước (kỳ hóa đơn, chỉ số cũ/mới, sản lượng, chi tiết đơn giá, thuế/phí, tổng tiền, trạng thái thanh toán), thay thế cho thẻ markdown vẽ tay bằng template. Thẻ được nạp tự động khi integration chạy — **không cần** thêm resource thủ công (sau khi cập nhật, tải lại trình duyệt nếu chưa thấy thẻ).
+
+```yaml
+type: custom:wadaco-water-card
+entity: sensor.CUSTOMER_CODE_meter_index
+```
+
+| Tùy chọn | Mặc định | Ý nghĩa |
+|---|---|---|
+| `entity` | *(bắt buộc)* | Sensor `meter_index` của mã khách hàng |
+| `title` | `WADACO NƯỚC SẠCH` | Tiêu đề thẻ |
+| `show_refresh` | `true` | Hiện nút làm mới dữ liệu (nhấn `button.{ma_khach_hang}_refresh`) |
+| `show_dependency_warning` | `true` | Cảnh báo nếu chưa cài `tabbed-card` / `apexcharts-card` |
+| `update_entity` | `sensor.{ma_khach_hang}_latest_update` | Sensor thời điểm cập nhật |
+| `refresh_entity` | `button.{ma_khach_hang}_refresh` | Nút làm mới dữ liệu |
+
+Dùng nút **‹ ›** cạnh kỳ hóa đơn để xem lại các kỳ trước trong năm.
+
 ### Dashboard mẫu (charts)
 
-Thư mục [`charts/`](charts/) chứa một mẫu dashboard dạng YAML (`wadaco_dashboard.yaml`) hiển thị hóa đơn và biểu đồ tiêu thụ nước theo tháng, dựa trên attribute `history` của sensor `meter_index`.
+Thư mục [`charts/`](charts/) chứa một mẫu dashboard dạng YAML (`wadaco_dashboard.yaml`) gồm 3 tab: **Hóa đơn** (`wadaco-water-card`), **Tiêu thụ** và **Tiền nước** (biểu đồ theo tháng), dựa trên attribute `history` của sensor `meter_index`.
 
-**Yêu cầu:** cài thêm [apexcharts-card](https://github.com/RomRider/apexcharts-card) qua HACS (Frontend) trước khi dùng.
+**Phụ thuộc:** cài thêm qua **HACS → Frontend** trước khi dùng:
+- [tabbed-card](https://github.com/kinghat/tabbed-card) — chia dashboard thành các tab.
+- [apexcharts-card](https://github.com/RomRider/apexcharts-card) — vẽ biểu đồ tiêu thụ và tiền nước.
+
+> HACS không hỗ trợ khai báo phụ thuộc giữa các repository, nên 2 thẻ trên phải cài thủ công. Nếu thiếu, thẻ `wadaco-water-card` sẽ hiện cảnh báo kèm đường dẫn cài đặt.
 
 **Cách dùng:**
-1. Mở dashboard cần thêm → **Chỉnh sửa** → **⋮** → **Chỉnh sửa bằng YAML**.
+1. Mở dashboard cần thêm → **Chỉnh sửa** → **Thêm thẻ** → **Thủ công** (Manual).
 2. Dán nội dung file [`charts/wadaco_dashboard.yaml`](charts/wadaco_dashboard.yaml) vào.
-3. Thay tất cả `CUSTOMER_CODE` bằng mã khách hàng của bạn (ví dụ `000065191` — trùng với phần `{ma_khach_hang}` trong entity ID, xem [Sensors được tạo](#sensors-được-tạo)).
+3. Thay tất cả `CUSTOMER_CODE` bằng mã khách hàng của bạn (trùng với phần `{ma_khach_hang}` trong entity ID, xem [Sensors được tạo](#sensors-được-tạo)).
 4. Lưu lại.
-
-Kết quả gồm 2 khối:
 
 | Thẻ hóa đơn chi tiết | Biểu đồ tiêu thụ & tiền nước theo tháng |
 |---|---|
@@ -95,6 +117,8 @@ Hoặc thêm thủ công:
             └── const.py
             └── types.py
             └── manifest.json
+            └── frontend
+                └── wadaco-water-card.js
             └── ...
     ```
 

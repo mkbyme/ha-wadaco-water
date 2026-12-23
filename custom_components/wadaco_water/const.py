@@ -15,6 +15,9 @@ BASE_URL = "https://myservice.citywork.vn"
 URL_LOGIN = f"{BASE_URL}/Mobile/LoginByUserCode"
 URL_INVOICES = f"{BASE_URL}/InVoices/findInVoicesByTime"
 
+CARD_URL_BASE = "/wadaco_water"
+CARD_FILENAME = "wadaco-water-card.js"
+
 CONF_DEVICE_NAME = "Wadaco Nước Sạch"
 CONF_DEVICE_MODEL = "Wadaco Water Monitor"
 CONF_DEVICE_MANUFACTURER = "Wadaco"

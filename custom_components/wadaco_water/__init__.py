@@ -1,11 +1,39 @@
 from __future__ import annotations
 
+from pathlib import Path
+
+from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.typing import ConfigType
+from homeassistant.loader import async_get_integration
 
-from .const import DOMAIN
+from .const import CARD_FILENAME, CARD_URL_BASE, DOMAIN
 
 PLATFORMS = ["sensor", "button"]
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Serve the bundled Lovelace card and load it on every dashboard."""
+    card_path = Path(__file__).parent / "frontend" / CARD_FILENAME
+    card_url = f"{CARD_URL_BASE}/{CARD_FILENAME}"
+    try:
+        from homeassistant.components.http import StaticPathConfig
+
+        await hass.http.async_register_static_paths(
+            [StaticPathConfig(card_url, str(card_path), True)]
+        )
+    except ImportError:
+        # Home Assistant < 2024.7
+        hass.http.register_static_path(card_url, str(card_path), True)
+
+    # Version query string busts the browser cache after an update.
+    integration = await async_get_integration(hass, DOMAIN)
+    add_extra_js_url(hass, f"{card_url}?v={integration.version}")
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
