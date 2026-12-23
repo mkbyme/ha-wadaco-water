@@ -58,13 +58,30 @@ entity: sensor.CUSTOMER_CODE_meter_index
 
 Dùng nút **‹ ›** cạnh kỳ hóa đơn để xem lại các kỳ trước trong năm.
 
+### Thẻ biểu đồ `custom:wadaco-water-chart-card`
+
+Biểu đồ kết hợp **khối lượng nước (m³, dạng cột)** và **tổng tiền nước (VNĐ, dạng đường)** theo tháng trên 2 trục, lấy từ attribute `history`. Thẻ dựng sẵn cấu hình [apexcharts-card](https://github.com/RomRider/apexcharts-card) nên chỉ cần khai báo entity (yêu cầu đã cài apexcharts-card).
+
+```yaml
+type: custom:wadaco-water-chart-card
+entity: sensor.CUSTOMER_CODE_meter_index
+```
+
+| Tùy chọn | Mặc định | Ý nghĩa |
+|---|---|---|
+| `entity` | *(bắt buộc)* | Sensor `meter_index` của mã khách hàng |
+| `title` | `Tiêu thụ & tiền nước theo tháng` | Tiêu đề biểu đồ |
+| `graph_span` | `12month` | Khoảng thời gian hiển thị (cú pháp của apexcharts-card) |
+| `consumption_color` | `var(--primary-color)` | Màu cột khối lượng nước |
+| `amount_color` | `#ff9800` | Màu đường tiền nước |
+
 ### Dashboard mẫu (charts)
 
-Thư mục [`charts/`](charts/) chứa một mẫu dashboard dạng YAML (`wadaco_dashboard.yaml`) gồm 3 tab: **Hóa đơn** (`wadaco-water-card`), **Tiêu thụ** và **Tiền nước** (biểu đồ theo tháng), dựa trên attribute `history` của sensor `meter_index`.
+Thư mục [`charts/`](charts/) chứa một mẫu dashboard dạng YAML (`wadaco_dashboard.yaml`) gồm 2 tab: **Hóa đơn** (`wadaco-water-card`) và **Biểu đồ** (`wadaco-water-chart-card`), dựa trên attribute `history` của sensor `meter_index`.
 
 **Phụ thuộc:** cài thêm qua **HACS → Frontend** trước khi dùng:
 - [tabbed-card](https://github.com/kinghat/tabbed-card) — chia dashboard thành các tab.
-- [apexcharts-card](https://github.com/RomRider/apexcharts-card) — vẽ biểu đồ tiêu thụ và tiền nước.
+- [apexcharts-card](https://github.com/RomRider/apexcharts-card) — vẽ biểu đồ tiêu thụ và tiền nước (dùng bởi `wadaco-water-chart-card`).
 
 > HACS không hỗ trợ khai báo phụ thuộc giữa các repository, nên 2 thẻ trên phải cài thủ công. Nếu thiếu, thẻ `wadaco-water-card` sẽ hiện cảnh báo kèm đường dẫn cài đặt.
 

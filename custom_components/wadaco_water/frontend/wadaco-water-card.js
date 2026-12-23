@@ -1,14 +1,18 @@
 /**
- * Wadaco Nước Sạch — thẻ hóa đơn tiền nước.
+ * Wadaco Nước Sạch — thẻ hóa đơn và thẻ biểu đồ tiền nước.
  *
  * Được integration `wadaco_water` tự phục vụ và tự nạp vào frontend, không cần
  * khai báo resource thủ công. Dùng:
  *
- *   type: custom:wadaco-water-card
+ *   type: custom:wadaco-water-card          # hóa đơn
+ *   entity: sensor.<ma_khach_hang>_meter_index
+ *
+ *   type: custom:wadaco-water-chart-card    # biểu đồ (cần apexcharts-card)
  *   entity: sensor.<ma_khach_hang>_meter_index
  */
-const CARD_VERSION = "1.0.5";
+const CARD_VERSION = "1.0.6";
 const CARD_TAG = "wadaco-water-card";
+const CHART_CARD_TAG = "wadaco-water-chart-card";
 
 // Các thẻ HACS mà dashboard mẫu (charts/wadaco_dashboard.yaml) cần.
 const DEPENDENCIES = [
@@ -262,6 +266,117 @@ const STYLES = `
   @keyframes spin { to { transform: rotate(360deg); } }
 `;
 
+// Vẽ biểu đồ bằng apexcharts-card, cấu hình sinh sẵn từ attribute `history`.
+const historyGenerator = (field) => `
+  return (entity.attributes.history || []).map((item) => {
+    const [month, year] = String(item.period).split('/');
+    return [new Date(Number(year), Number(month) - 1, 1).getTime(), Number(item.${field}) || 0];
+  }).sort((a, b) => a[0] - b[0]);
+`;
+
+class WadacoWaterChartCard extends HTMLElement {
+  static getStubConfig(hass) {
+    return WadacoWaterCard.getStubConfig(hass);
+  }
+
+  static getConfigForm() {
+    return {
+      schema: [
+        { name: "entity", required: true, selector: { entity: { domain: "sensor" } } },
+        { name: "title", selector: { text: {} } },
+        { name: "graph_span", selector: { text: {} } },
+      ],
+    };
+  }
+
+  setConfig(config) {
+    if (!config || !config.entity) {
+      throw new Error("Cần khai báo entity, ví dụ: sensor.<ma_khach_hang>_meter_index");
+    }
+    this._config = {
+      title: "Tiêu thụ & tiền nước theo tháng",
+      graph_span: "12month",
+      consumption_color: "var(--primary-color)",
+      amount_color: "#ff9800",
+      ...config,
+    };
+    this._build();
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    if (this._chart) this._chart.hass = hass;
+  }
+
+  getCardSize() {
+    return 6;
+  }
+
+  _apexConfig() {
+    const c = this._config;
+    const series = (name, field, extra) => ({
+      entity: c.entity,
+      name,
+      data_generator: historyGenerator(field),
+      show: { in_header: "before_now" },
+      ...extra,
+    });
+    return {
+      type: "custom:apexcharts-card",
+      graph_span: c.graph_span,
+      span: { end: "month" },
+      header: { show: true, title: c.title, show_states: true, colorize_states: true },
+      yaxis: [
+        { id: "m3", min: 0, decimals: 0 },
+        { id: "vnd", min: 0, decimals: 0, opposite: true },
+      ],
+      series: [
+        series("Khối lượng nước", "consumption_m3", {
+          type: "column", unit: " m³", yaxis_id: "m3", color: c.consumption_color,
+        }),
+        series("Tổng tiền nước", "total_amount", {
+          type: "line", unit: " VNĐ", yaxis_id: "vnd", color: c.amount_color, stroke_width: 3,
+        }),
+      ],
+      apex_config: {
+        markers: { size: 4 },
+        xaxis: { labels: { format: "MM/yyyy" } },
+        tooltip: { x: { format: "MM/yyyy" } },
+      },
+    };
+  }
+
+  async _build() {
+    const build = (this._buildId = (this._buildId || 0) + 1);
+    if (!customElements.get("apexcharts-card")) {
+      await Promise.race([
+        customElements.whenDefined("apexcharts-card"),
+        new Promise((resolve) => setTimeout(resolve, DEPENDENCY_CHECK_DELAY_MS)),
+      ]);
+    }
+    if (build !== this._buildId) return;
+
+    this._chart = null;
+    if (!customElements.get("apexcharts-card")) {
+      const dep = DEPENDENCIES.find((d) => d.tag === "apexcharts-card");
+      this.innerHTML = `
+        <ha-card>
+          <div style="padding: 16px; font-size: 13px; border-radius: 6px; background-color: rgba(255, 152, 0, 0.15);">
+            Thẻ biểu đồ cần cài thêm qua HACS (Frontend):
+            <a href="${dep.url}" target="_blank" rel="noreferrer" style="color: var(--primary-color);">${dep.name}</a>
+          </div>
+        </ha-card>`;
+      return;
+    }
+
+    const chart = document.createElement("apexcharts-card");
+    chart.setConfig(this._apexConfig());
+    if (this._hass) chart.hass = this._hass;
+    this._chart = chart;
+    this.replaceChildren(chart);
+  }
+}
+
 if (!customElements.get(CARD_TAG)) {
   customElements.define(CARD_TAG, WadacoWaterCard);
   window.customCards = window.customCards || [];
@@ -269,6 +384,18 @@ if (!customElements.get(CARD_TAG)) {
     type: CARD_TAG,
     name: "Wadaco Nước Sạch",
     description: "Hóa đơn tiền nước Wadaco (chỉ số, sản lượng, chi phí, trạng thái thanh toán).",
+    preview: true,
+    documentationURL: "https://github.com/mkbyme/ha-wadaco-water",
+  });
+}
+
+if (!customElements.get(CHART_CARD_TAG)) {
+  customElements.define(CHART_CARD_TAG, WadacoWaterChartCard);
+  window.customCards = window.customCards || [];
+  window.customCards.push({
+    type: CHART_CARD_TAG,
+    name: "Wadaco Nước Sạch — Biểu đồ",
+    description: "Biểu đồ khối lượng nước (m³) và tiền nước (VNĐ) theo tháng. Cần apexcharts-card.",
     preview: true,
     documentationURL: "https://github.com/mkbyme/ha-wadaco-water",
   });

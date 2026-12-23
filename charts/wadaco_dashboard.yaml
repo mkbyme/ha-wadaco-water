@@ -4,7 +4,7 @@
 # Yêu cầu cài qua HACS (Frontend):
 #   - tabbed-card:     https://github.com/kinghat/tabbed-card
 #   - apexcharts-card: https://github.com/RomRider/apexcharts-card
-# Thẻ custom:wadaco-water-card có sẵn trong integration, không cần cài thêm.
+# Thẻ custom:wadaco-water-card và custom:wadaco-water-chart-card có sẵn trong integration, không cần cài thêm.
 ######################################
 type: custom:tabbed-card
 options:
@@ -17,54 +17,8 @@ tabs:
       type: custom:wadaco-water-card
       entity: sensor.CUSTOMER_CODE_meter_index
   - attributes:
-      label: Tiêu thụ
-      icon: mdi:water
+      label: Biểu đồ
+      icon: mdi:chart-bar
     card:
-      type: custom:apexcharts-card
-      graph_span: 12month
-      header:
-        show: true
-        title: Khối lượng nước tiêu thụ theo tháng
-        show_states: true
-      series:
-        - entity: sensor.CUSTOMER_CODE_meter_index
-          name: Khối lượng nước
-          unit: ' m³'
-          type: column
-          color: var(--primary-color)
-          data_generator: |
-            const history = entity.attributes.history || [];
-            return [...history].reverse().map((item) => {
-              const [day, month, year] = item.read_date.split('/');
-              return [new Date(`${year}-${month}-${day}`).getTime(), item.consumption_m3];
-            });
-      apex_config:
-        xaxis:
-          labels:
-            format: MM/yyyy
-  - attributes:
-      label: Tiền nước
-      icon: mdi:cash-multiple
-    card:
-      type: custom:apexcharts-card
-      graph_span: 12month
-      header:
-        show: true
-        title: Số tiền hóa đơn nước theo tháng
-        show_states: true
-      series:
-        - entity: sensor.CUSTOMER_CODE_meter_index
-          name: Tổng tiền nước
-          unit: ' VNĐ'
-          type: column
-          color: var(--primary-color)
-          data_generator: |
-            const history = entity.attributes.history || [];
-            return [...history].reverse().map((item) => {
-              const [day, month, year] = item.read_date.split('/');
-              return [new Date(`${year}-${month}-${day}`).getTime(), item.total_amount];
-            });
-      apex_config:
-        xaxis:
-          labels:
-            format: MM/yyyy
+      type: custom:wadaco-water-chart-card
+      entity: sensor.CUSTOMER_CODE_meter_index
