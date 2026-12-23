@@ -55,6 +55,18 @@ entity: sensor.CUSTOMER_CODE_meter_index
 | `show_dependency_warning` | `true` | Cảnh báo nếu chưa cài `tabbed-card` / `apexcharts-card` |
 | `update_entity` | `sensor.{ma_khach_hang}_latest_update` | Sensor thời điểm cập nhật |
 | `refresh_entity` | `button.{ma_khach_hang}_refresh` | Nút làm mới dữ liệu |
+| `estimate_consumption_entity` | *(không có)* | Sensor sản lượng nước tháng này (m³) từ thiết bị đo của bạn — khai báo để bật phần **Tạm tính** |
+| `estimate_cost_entity` | *(không có)* | Sensor thành tiền sau VAT (VNĐ); nếu bỏ trống thì thẻ tự tính |
+| `price_tiers` | Bậc giá sinh hoạt 8.500 / 9.900 / 16.000 / 27.000 đ/m³ (mỗi bậc 10 m³) | Bậc giá dùng khi tự tính, dạng danh sách `{limit, price}` (`limit: null` cho bậc cuối) |
+
+**Tạm tính từ cảm biến:** số liệu của Wadaco là chỉ số do nhân viên **ghi tay** mỗi tháng một lần. Nếu nhà bạn có cảm biến đo nước riêng, khai báo `estimate_consumption_entity` để thẻ hiện thêm khung **Tạm tính tháng này** (sản lượng + thành tiền). Thành tiền lấy từ `estimate_cost_entity` nếu có; nếu không, thẻ tự tính theo `price_tiers`, áp thuế GTGT/phí BVMT theo tỷ lệ của hóa đơn gần nhất và cộng các khoản chênh lệch khác của hóa đơn đó.
+
+```yaml
+type: custom:wadaco-water-card
+entity: sensor.CUSTOMER_CODE_meter_index
+estimate_consumption_entity: sensor.water_clean_inlet_tank_monthly_m3
+estimate_cost_entity: sensor.water_cost_monthly_after_tax   # tùy chọn
+```
 
 Dùng nút **‹ ›** cạnh kỳ hóa đơn để xem lại các kỳ trước trong năm.
 

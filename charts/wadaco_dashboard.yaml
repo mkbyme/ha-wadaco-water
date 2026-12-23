@@ -16,6 +16,9 @@ tabs:
     card:
       type: custom:wadaco-water-card
       entity: sensor.CUSTOMER_CODE_meter_index
+      # Tùy chọn: tạm tính từ cảm biến đo nước riêng của nhà bạn
+      # estimate_consumption_entity: sensor.water_clean_inlet_tank_monthly_m3
+      # estimate_cost_entity: sensor.water_cost_monthly_after_tax
   - attributes:
       label: Biểu đồ
       icon: mdi:chart-bar

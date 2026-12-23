@@ -10,7 +10,7 @@
  *   type: custom:wadaco-water-chart-card    # biểu đồ (cần apexcharts-card)
  *   entity: sensor.<ma_khach_hang>_meter_index
  */
-const CARD_VERSION = "1.0.8";
+const CARD_VERSION = "1.0.9";
 const CARD_TAG = "wadaco-water-card";
 const CHART_CARD_TAG = "wadaco-water-chart-card";
 
@@ -21,6 +21,14 @@ const DEPENDENCIES = [
 ];
 const DEPENDENCY_CHECK_DELAY_MS = 5000;
 const PRICE_TABLE_URL = "https://cskh.wadaco.com.vn/tra-cuu-bang-gia-nuoc/";
+// Bậc giá nước sinh hoạt (VNĐ/m³, chưa thuế/phí) dùng để tự tính tiền tạm tính
+// khi không có cảm biến thành tiền. `limit` là m³ cộng dồn tối đa của bậc.
+const DEFAULT_PRICE_TIERS = [
+  { limit: 10, price: 8500 },
+  { limit: 20, price: 9900 },
+  { limit: 30, price: 16000 },
+  { limit: null, price: 27000 },
+];
 
 const esc = (value) =>
   String(value ?? "").replace(/[&<>"']/g, (c) => ({
@@ -51,6 +59,8 @@ class WadacoWaterCard extends HTMLElement {
         { name: "title", selector: { text: {} } },
         { name: "show_refresh", selector: { boolean: {} } },
         { name: "show_dependency_warning", selector: { boolean: {} } },
+        { name: "estimate_consumption_entity", selector: { entity: { domain: "sensor" } } },
+        { name: "estimate_cost_entity", selector: { entity: { domain: "sensor" } } },
       ],
     };
   }
@@ -77,7 +87,10 @@ class WadacoWaterCard extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
-    const states = [this._config.entity, this._updateEntity, this._refreshEntity].map((id) => hass.states[id]);
+    const states = [
+      this._config.entity, this._updateEntity, this._refreshEntity,
+      this._config.estimate_consumption_entity, this._config.estimate_cost_entity,
+    ].map((id) => id && hass.states[id]);
     if (this._lastStates && states.every((s, i) => s === this._lastStates[i])) return;
     this._lastStates = states;
     this._checkDependencies();
@@ -124,6 +137,7 @@ class WadacoWaterCard extends HTMLElement {
               | <i>Cập nhật: ${esc(formatTimestamp(updateObj && updateObj.state))}</i>
             </div>
           </div>
+          ${this._renderEstimate(history[0])}
           ${history.length ? this._renderBill(history) : `<p class="empty">Không tìm thấy dữ liệu lịch sử hóa đơn nước.</p>`}
           <div class="note">
             * Lưu ý: tiền nước được tính theo đơn giá nước sạch hiện hành của Wadaco cho từng hạng mục sử dụng,
@@ -223,6 +237,59 @@ class WadacoWaterCard extends HTMLElement {
       </table>`;
   }
 
+  _sensorNumber(entityId) {
+    const stateObj = entityId && this._hass && this._hass.states[entityId];
+    if (!stateObj) return null;
+    const value = Number.parseFloat(stateObj.state);
+    return Number.isFinite(value) ? value : null;
+  }
+
+  // Tự tính tiền từ sản lượng: bậc giá + thuế GTGT/phí BVMT theo tỷ lệ của hóa đơn
+  // gần nhất, cộng phần chênh lệch còn lại của hóa đơn đó (phí thoát nước...).
+  _estimateCost(m3, latest) {
+    const tiers = this._config.price_tiers || DEFAULT_PRICE_TIERS;
+    let remaining = m3;
+    let floor = 0;
+    let beforeFees = 0;
+    for (const tier of tiers) {
+      if (remaining <= 0) break;
+      const size = tier.limit == null ? remaining : Math.min(remaining, tier.limit - floor);
+      beforeFees += size * tier.price;
+      remaining -= size;
+      floor = tier.limit;
+    }
+    if (!latest) return beforeFees;
+    const pre = Number(latest.amount_before_fees || 0);
+    const vat = Number(latest.vat || 0);
+    const env = Number(latest.environment_fee || 0);
+    const adjustment = pre ? Number(latest.total_amount || 0) - pre - vat - env : 0;
+    const rates = Number(latest.vat_rate || 0) + Number(latest.environment_fee_rate || 0);
+    return Math.max(beforeFees * (1 + rates / 100) + adjustment, 0);
+  }
+
+  _renderEstimate(latest) {
+    const m3 = this._sensorNumber(this._config.estimate_consumption_entity);
+    if (m3 === null) return "";
+    const sensorCost = this._sensorNumber(this._config.estimate_cost_entity);
+    const cost = sensorCost !== null ? sensorCost : this._estimateCost(m3, latest);
+    const source = sensorCost !== null ? "theo cảm biến" : "tự tính theo bậc giá & phí kỳ gần nhất";
+    return `
+      <div class="estimate">
+        <div class="estimate-title"><ha-icon icon="mdi:water-pump"></ha-icon> Tạm tính tháng này (cảm biến)</div>
+        <table>
+          <tr>
+            <td class="muted">Sản lượng tạm tính:</td>
+            <td class="num accent">${m3.toLocaleString("vi-VN", { maximumFractionDigits: 2 })} m³</td>
+          </tr>
+          <tr>
+            <td class="muted">Thành tiền tạm tính <span class="small">(${source})</span>:</td>
+            <td class="num"><b>${money(cost)} VNĐ</b></td>
+          </tr>
+        </table>
+        <div class="small muted"><i>Số liệu tham khảo từ cảm biến nhà bạn — hóa đơn Wadaco dựa trên chỉ số ghi tay hằng tháng.</i></div>
+      </div>`;
+  }
+
   _renderMissing() {
     if (!this._missing || !this._missing.length) return "";
     return `
@@ -291,6 +358,8 @@ const STYLES = `
   button.nav:hover:not([disabled]) { background-color: rgba(127, 127, 127, 0.2); }
   button.nav:active:not([disabled]) { transform: scale(0.94); }
   button.nav[disabled] { opacity: 0.3; cursor: default; color: var(--secondary-text-color); }
+  .estimate { margin-bottom: 10px; padding: 8px; border-radius: 6px; background-color: rgba(2, 136, 209, 0.08); }
+  .estimate-title { font-weight: bold; font-size: 13px; color: var(--primary-text-color); margin-bottom: 4px; --mdc-icon-size: 18px; }
   .empty { text-align: center; color: var(--secondary-text-color); }
   .warning { margin-top: 10px; padding: 8px; font-size: 12px; border-radius: 6px; color: var(--primary-text-color); background-color: rgba(255, 152, 0, 0.15); }
   .warning a { color: var(--primary-color); }
