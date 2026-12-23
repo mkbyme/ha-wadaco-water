@@ -58,6 +58,8 @@ entity: sensor.CUSTOMER_CODE_meter_index
 
 Dùng nút **‹ ›** cạnh kỳ hóa đơn để xem lại các kỳ trước trong năm.
 
+Dòng **Tiền nước kỳ trước** kèm theo mức tăng/giảm (%) của tổng tiền kỳ đang xem so với kỳ trước: **▲ đỏ** khi tăng, **▼ xanh** khi giảm.
+
 ### Thẻ biểu đồ `custom:wadaco-water-chart-card`
 
 Biểu đồ kết hợp **khối lượng nước (m³, dạng cột)** và **tổng tiền nước (VNĐ, dạng đường)** theo tháng trên 2 trục, lấy từ attribute `history`. Thẻ dựng sẵn cấu hình [apexcharts-card](https://github.com/RomRider/apexcharts-card) nên chỉ cần khai báo entity (yêu cầu đã cài apexcharts-card).

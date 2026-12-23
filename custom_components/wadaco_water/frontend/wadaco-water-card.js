@@ -10,7 +10,7 @@
  *   type: custom:wadaco-water-chart-card    # biểu đồ (cần apexcharts-card)
  *   entity: sensor.<ma_khach_hang>_meter_index
  */
-const CARD_VERSION = "1.0.7";
+const CARD_VERSION = "1.0.8";
 const CARD_TAG = "wadaco-water-card";
 const CHART_CARD_TAG = "wadaco-water-chart-card";
 
@@ -148,6 +148,13 @@ class WadacoWaterCard extends HTMLElement {
     const current = history[this._index];
     const previous = history[this._index + 1];
     const items = current.detail_items || [];
+    const change = (now, before) => {
+      const base = Number(before || 0);
+      if (!base) return "";
+      const pct = Math.round(((Number(now || 0) - base) / base) * 100);
+      if (!pct) return ` <span class="trend">= 0%</span>`;
+      return ` <span class="trend ${pct > 0 ? "up" : "down"}" title="So với kỳ trước">${pct > 0 ? "▲" : "▼"} ${Math.abs(pct)}%</span>`;
+    };
     const fee = (label, value) => `
       <tr><td colspan="2" class="muted">${label}</td><td colspan="2" class="num">${money(value)} đ</td></tr>`;
 
@@ -206,7 +213,7 @@ class WadacoWaterCard extends HTMLElement {
         <tr class="dashed"><td colspan="4"></td></tr>
         <tr>
           <td colspan="2" class="muted">Tiền nước kỳ trước:</td>
-          <td colspan="2" class="num"><i>${previous ? `${money(previous.total_amount)} VNĐ` : "-"}</i></td>
+          <td colspan="2" class="num"><i>${previous ? `${money(previous.total_amount)} VNĐ` : "-"}</i>${previous ? change(current.total_amount, previous.total_amount) : ""}</td>
         </tr>
         <tr class="total">
           <td colspan="2">TỔNG TIỀN THANH TOÁN:</td>
@@ -259,6 +266,9 @@ const STYLES = `
   .th { font-weight: bold; background-color: rgba(127, 127, 127, 0.06); }
   .th td, .th th { padding-top: 8px; }
   .accent { color: var(--primary-color); font-weight: bold; }
+  .trend { margin-left: 4px; font-weight: bold; color: var(--secondary-text-color); white-space: nowrap; }
+  .trend.up { color: #f44336; }
+  .trend.down { color: #4caf50; }
   .paid { color: #4caf50; font-weight: bold; }
   .unpaid { color: #ff9800; font-weight: bold; }
   .total { border-top: 1px solid #f44336; background-color: rgba(244, 67, 54, 0.05); color: #f44336; font-weight: bold; }
