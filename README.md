@@ -40,7 +40,7 @@ Entity ID có dạng `sensor.{ma_khach_hang}_{key}` (viết thường).
 
 ### Thẻ hóa đơn `custom:wadaco-water-card`
 
-Integration **tự kèm** một thẻ Lovelace hiển thị hóa đơn tiền nước (kỳ hóa đơn, chỉ số cũ/mới, sản lượng, chi tiết đơn giá, thuế/phí, tổng tiền, trạng thái thanh toán), thay thế cho thẻ markdown vẽ tay bằng template. Thẻ được nạp tự động khi integration chạy — **không cần** thêm resource thủ công (sau khi cập nhật, tải lại trình duyệt nếu chưa thấy thẻ).
+Integration **tự kèm** một thẻ Lovelace hiển thị hóa đơn tiền nước (kỳ hóa đơn, chỉ số cũ/mới, tiêu thụ, chi tiết đơn giá, thuế/phí, tổng tiền, trạng thái thanh toán), thay thế cho thẻ markdown vẽ tay bằng template. Thẻ được nạp tự động khi integration chạy — **không cần** thêm resource thủ công (sau khi cập nhật, tải lại trình duyệt nếu chưa thấy thẻ).
 
 ```yaml
 type: custom:wadaco-water-card
@@ -55,11 +55,11 @@ entity: sensor.CUSTOMER_CODE_meter_index
 | `show_dependency_warning` | `true` | Cảnh báo nếu chưa cài `tabbed-card` / `apexcharts-card` |
 | `update_entity` | `sensor.{ma_khach_hang}_latest_update` | Sensor thời điểm cập nhật |
 | `refresh_entity` | `button.{ma_khach_hang}_refresh` | Nút làm mới dữ liệu |
-| `estimate_consumption_entity` | *(không có)* | Sensor sản lượng nước tháng này (m³) từ thiết bị đo của bạn — khai báo để bật phần **Tạm tính** |
+| `estimate_consumption_entity` | *(không có)* | Sensor lượng nước tiêu thụ tháng này (m³) từ thiết bị đo của bạn — khai báo để bật phần **Tạm tính** |
 | `estimate_cost_entity` | *(không có)* | Sensor thành tiền sau VAT (VNĐ); nếu bỏ trống thì thẻ tự tính |
 | `price_tiers` | Bậc giá sinh hoạt 8.500 / 9.900 / 16.000 / 27.000 đ/m³ (mỗi bậc 10 m³) | Bậc giá dùng khi tự tính, dạng danh sách `{limit, price}` (`limit: null` cho bậc cuối) |
 
-**Tạm tính từ cảm biến:** số liệu của Wadaco là chỉ số do nhân viên **ghi tay** mỗi tháng một lần. Nếu nhà bạn có cảm biến đo nước riêng, khai báo `estimate_consumption_entity` để thẻ hiện thêm khung **Tạm tính tháng này** (sản lượng + thành tiền). Thành tiền lấy từ `estimate_cost_entity` nếu có; nếu không, thẻ tự tính theo `price_tiers`, áp thuế GTGT/phí BVMT theo tỷ lệ của hóa đơn gần nhất và cộng các khoản chênh lệch khác của hóa đơn đó.
+**Tạm tính từ cảm biến:** số liệu của Wadaco là chỉ số do nhân viên **ghi tay** mỗi tháng một lần. Nếu nhà bạn có cảm biến đo nước riêng, khai báo `estimate_consumption_entity` để thẻ hiện thêm khung **Tạm tính tháng này** (tiêu thụ + thành tiền). Thành tiền lấy từ `estimate_cost_entity` nếu có; nếu không, thẻ tự tính theo `price_tiers`, áp thuế GTGT/phí BVMT theo tỷ lệ của hóa đơn gần nhất và cộng các khoản chênh lệch khác của hóa đơn đó.
 
 ```yaml
 type: custom:wadaco-water-card

@@ -10,7 +10,7 @@
  *   type: custom:wadaco-water-chart-card    # biểu đồ (cần apexcharts-card)
  *   entity: sensor.<ma_khach_hang>_meter_index
  */
-const CARD_VERSION = "1.0.9";
+const CARD_VERSION = "1.0.10";
 const CARD_TAG = "wadaco-water-card";
 const CHART_CARD_TAG = "wadaco-water-chart-card";
 
@@ -197,7 +197,7 @@ class WadacoWaterCard extends HTMLElement {
         </tr>
 
         <tr class="th sep">
-          <th>Hạng mục chu kỳ</th><th class="num w22">Số cũ</th><th class="num w22">Số mới</th><th class="num w25">Sản lượng</th>
+          <th>Hạng mục chu kỳ</th><th class="num w22">Số cũ</th><th class="num w22">Số mới</th><th class="num w25">Tiêu thụ</th>
         </tr>
         <tr class="dashed">
           <td><b>Kỳ ${esc(current.period)}</b></td>
@@ -244,7 +244,7 @@ class WadacoWaterCard extends HTMLElement {
     return Number.isFinite(value) ? value : null;
   }
 
-  // Tự tính tiền từ sản lượng: bậc giá + thuế GTGT/phí BVMT theo tỷ lệ của hóa đơn
+  // Tự tính tiền từ lượng tiêu thụ: bậc giá + thuế GTGT/phí BVMT theo tỷ lệ của hóa đơn
   // gần nhất, cộng phần chênh lệch còn lại của hóa đơn đó (phí thoát nước...).
   _estimateCost(m3, latest) {
     const tiers = this._config.price_tiers || DEFAULT_PRICE_TIERS;
@@ -278,7 +278,7 @@ class WadacoWaterCard extends HTMLElement {
         <div class="estimate-title"><ha-icon icon="mdi:water-pump"></ha-icon> Tạm tính tháng này (cảm biến)</div>
         <table>
           <tr>
-            <td class="muted">Sản lượng tạm tính:</td>
+            <td class="muted">Tiêu thụ tạm tính:</td>
             <td class="num accent">${m3.toLocaleString("vi-VN", { maximumFractionDigits: 2 })} m³</td>
           </tr>
           <tr>
@@ -487,7 +487,7 @@ if (!customElements.get(CARD_TAG)) {
   window.customCards.push({
     type: CARD_TAG,
     name: "Wadaco Nước Sạch",
-    description: "Hóa đơn tiền nước Wadaco (chỉ số, sản lượng, chi phí, trạng thái thanh toán).",
+    description: "Hóa đơn tiền nước Wadaco (chỉ số, tiêu thụ, chi phí, trạng thái thanh toán).",
     preview: true,
     documentationURL: "https://github.com/mkbyme/ha-wadaco-water",
   });
